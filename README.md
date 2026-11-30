@@ -23,10 +23,9 @@ Ho i ramponi e la piccozza: cosa posso fare questo weekend in Valle d'Aosta?
 
 ## 🌐 Il sito
 
-Il file `index.html` è un sito pronto per **GitHub Pages**, con tre sezioni:
+Il file `index.html` è un sito pronto per **GitHub Pages**, con due sezioni:
 
-- **Pianifica con l'agente**: compili il modulo (data, partenza, livello, attrezzatura) e l'agente, basato su Claude, cerca meteo, bollettini e rifugi, poi propone 3 itinerari.
-- **Itinerari**: catalogo di itinerari classici filtrabile per stagione e difficoltà.
+- **Pianifica con l'agente**: compili il modulo (data, partenza, zona, livello, attrezzatura) e l'agente, basato su Claude, cerca meteo, bollettini e rifugi, poi propone 3 itinerari. Il campo *Parti da* suggerisce i comuni mentre scrivi (dati OpenStreetMap tramite il servizio gratuito Photon di komoot) e il campo *Zona* propone valli e gruppi di Alpi e Prealpi con la provincia.
 - **Sicurezza e bollettini**: scale di difficoltà, scala del pericolo valanghe e link alle fonti ufficiali.
 
 ### Pubblicarlo
@@ -37,7 +36,7 @@ Il file `index.html` è un sito pronto per **GitHub Pages**, con tre sezioni:
 
 ### La chiave API
 
-Il sito è statico, quindi per usare l'agente ogni visitatore inserisce la **propria chiave API Anthropic** (si crea su [console.anthropic.com](https://console.anthropic.com)). La chiave resta nel browser, viene inviata solo ad `api.anthropic.com` e ogni pianificazione ha un piccolo costo sull'account di chi la usa. **Non inserire mai la tua chiave nel codice del repository**: sarebbe visibile a tutti. Il catalogo e la sezione sicurezza funzionano anche senza chiave.
+Il sito è statico, quindi per usare l'agente ogni visitatore inserisce la **propria chiave API Anthropic** (si crea su [platform.claude.com/settings/keys](https://platform.claude.com/settings/keys)). La chiave resta nel browser, viene inviata solo ad `api.anthropic.com` e ogni pianificazione ha un piccolo costo sull'account di chi la usa. **Non inserire mai la tua chiave nel codice del repository**: sarebbe visibile a tutti. Il catalogo e la sezione sicurezza funzionano anche senza chiave.
 
 L'agente usa come istruzioni lo stesso file `skills/pianificatore-escursioni-alpi/SKILL.md`: se lo modifichi, cambiano sia la skill sia il sito.
 
@@ -78,6 +77,7 @@ cp -r Trekking/skills/pianificatore-escursioni-alpi ~/.claude/skills/
 │   └── pianificatore-escursioni-alpi/
 │       └── SKILL.md       # le istruzioni dell'agente
 ├── index.html             # il sito (GitHub Pages)
+├── lib/                   # librerie per impaginare le risposte (marked, DOMPurify)
 ├── LICENSE
 └── README.md
 ```

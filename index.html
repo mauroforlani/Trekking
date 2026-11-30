@@ -8,8 +8,8 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏔️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+<script src="lib/marked.min.js"></script>
+<script src="lib/purify.min.js"></script>
 <style>
 :root{
   --notte:#0f1d2b; --roccia:#22374b; --nebbia:#e9eef2; --neve:#ffffff; --carta:#f6f4ef;
@@ -72,17 +72,14 @@ textarea{min-height:80px;resize:vertical}
 @keyframes s{to{transform:rotate(360deg)}}
 .err{background:#fdecea;border:1px solid #f3b8b0;color:#8a2a1c;padding:12px 14px;border-radius:10px}
 
-/* CATALOGO */
-.filters{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 24px}
-.chip{border:1px solid var(--bordo);background:var(--neve);border-radius:99px;padding:7px 14px;font:500 .9rem Inter,sans-serif;cursor:pointer;color:var(--roccia)}
-.chip.on{background:var(--roccia);color:#fff;border-color:var(--roccia)}
-.it h3{font-size:1.2rem;margin-bottom:4px}
-.it .zona{color:var(--soft);font-size:.9rem;margin-bottom:10px}
-.tag{display:inline-block;font-size:.75rem;font-weight:600;padding:3px 9px;border-radius:99px;margin:0 4px 6px 0}
-.t-estate{background:#e4f1e8;color:#235a3f}.t-inverno{background:#e3f0f7;color:#1f5675}
-.t-diff{background:#fbe7dc;color:#8a3b14}
-.meta{display:flex;gap:16px;font-size:.88rem;color:var(--soft);margin:8px 0 12px;flex-wrap:wrap}
-.it .btn{padding:8px 14px;font-size:.88rem}
+
+/* AUTOCOMPLETE */
+.ac{position:relative}
+.ac ul{position:absolute;z-index:20;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--neve);border:1px solid var(--bordo);border-radius:10px;box-shadow:0 8px 24px rgba(15,29,43,.12);max-height:280px;overflow:auto}
+.ac li{padding:8px 10px;border-radius:7px;cursor:pointer;line-height:1.3}
+.ac li small{display:block;color:var(--soft);font-size:.8rem}
+.ac li[aria-selected=true],.ac li:hover{background:#eef3f6}
+.ac li.vuoto{color:var(--soft);cursor:default;background:none}
 
 /* SICUREZZA */
 .scale td,.scale th{padding:8px 10px;border-bottom:1px solid var(--bordo);text-align:left;vertical-align:top}
@@ -114,7 +111,6 @@ footer a{color:#cfe0ea}
 <nav class="tabs" role="tablist">
   <div class="wrap">
     <button role="tab" aria-selected="true" data-tab="agente">🧭 Pianifica con l'agente</button>
-    <button role="tab" aria-selected="false" data-tab="catalogo">🗺️ Itinerari</button>
     <button role="tab" aria-selected="false" data-tab="sicurezza">⚠️ Sicurezza e bollettini</button>
   </div>
 </nav>
@@ -137,11 +133,13 @@ footer a{color:#cfe0ea}
           <option value="inverno">Inverno – ciaspole / ramponi (no scialpinismo)</option>
         </select></div>
       <div class="grid g2">
-        <div><label for="partenza">Parti da</label><input id="partenza" placeholder="es. Bergamo"></div>
+        <div class="ac"><label for="partenza">Parti da</label>
+          <input id="partenza" placeholder="Scrivi un comune…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="partenza-lista">
+          <ul id="partenza-lista" role="listbox" hidden></ul></div>
         <div><label for="viaggio">Viaggio max in auto</label>
           <select id="viaggio"><option>1 ora</option><option selected>2 ore</option><option>3 ore</option><option>Più di 3 ore</option></select></div>
       </div>
-      <div><label for="zona">Zona preferita (facoltativo)</label><input id="zona" placeholder="es. Dolomiti, Valle d'Aosta, Engadina…"></div>
+      <div><label for="zona">Zona preferita (facoltativo)</label><input id="zona" list="zone" placeholder="Scrivi una valle, un gruppo o una provincia…"><datalist id="zone"></datalist></div>
       <div class="grid g2">
         <div><label for="livello">Livello</label>
           <select id="livello">
@@ -172,7 +170,7 @@ footer a{color:#cfe0ea}
             <option value="claude-haiku-5-5">Claude Haiku 5.5 (più veloce)</option>
           </select>
           <div class="checks"><label><input type="checkbox" id="ricorda">Ricorda la chiave su questo dispositivo</label></div>
-          <p class="hint" style="margin:0">La chiave resta nel tuo browser e viene inviata solo ad api.anthropic.com. Puoi crearne una su <a href="https://console.anthropic.com" target="_blank" rel="noopener">console.anthropic.com</a>; ogni ricerca ha un piccolo costo sul tuo account. Non usare questa funzione su computer condivisi.</p>
+          <p class="hint" style="margin:0">La chiave resta nel tuo browser e viene inviata solo ad api.anthropic.com. Puoi crearne una su <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>; ogni ricerca ha un piccolo costo sul tuo account. Non usare questa funzione su computer condivisi.</p>
         </div>
       </details>
 
@@ -188,16 +186,6 @@ footer a{color:#cfe0ea}
         <p>Compila il modulo e l'agente cercherà meteo, bollettino valanghe e stato dei rifugi,<br>poi ti proporrà <strong>3 itinerari</strong> con tempi, dislivello, attrezzatura e fonti.</p>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- ============ CATALOGO ============ -->
-<section class="panel" id="catalogo">
-  <div class="wrap">
-    <h2 style="font-size:2rem">Itinerari classici</h2>
-    <p class="hint" style="max-width:70ch;font-size:.95rem">Una selezione di partenza. Dislivelli e tempi sono <strong>indicativi</strong>: prima di partire verifica sempre condizioni, apertura dei rifugi e bollettino. Con "Pianifica" l'agente controlla le condizioni attuali dell'itinerario.</p>
-    <div class="filters" id="filtri"></div>
-    <div class="grid g3" id="lista"></div>
   </div>
 </section>
 
@@ -266,63 +254,78 @@ function apriTab(id){
 }
 tabs.forEach(b=>b.onclick=()=>apriTab(b.dataset.tab));
 
-/* ---------------- Catalogo ---------------- */
-const ITINERARI=[
- {n:"Giro del Lago di Braies",z:"Dolomiti di Braies (BZ)",s:"estate",d:"T",disl:"~50 m",t:"1–1,5 h",x:"Anello pianeggiante attorno al lago. Molto frequentato in alta stagione: parcheggio e accesso possono essere regolamentati."},
- {n:"Lago di Carezza",z:"Val d'Ega (BZ)",s:"estate",d:"T",disl:"minimo",t:"30 min",x:"Breve passeggiata attorno al lago con vista sul Latemar."},
- {n:"Alpe di Siusi",z:"Sciliar (BZ)",s:"estate",d:"T",disl:"variabile",t:"variabile",x:"Altopiano con tanti sentieri facili; accesso in auto regolamentato, comoda la cabinovia da Siusi."},
- {n:"Giro delle Tre Cime di Lavaredo",z:"Dolomiti di Sesto (BL)",s:"estate",d:"E",disl:"~400 m",t:"3,5–4 h",x:"Anello dal Rifugio Auronzo per Forcella Lavaredo e Rifugio Locatelli. Strada di accesso a pedaggio."},
- {n:"Lago di Sorapis",z:"Cortina d'Ampezzo (BL)",s:"estate",d:"E",disl:"~450 m",t:"4 h a/r",x:"Da Passo Tre Croci, con alcuni tratti esposti attrezzati con cavo. Molto frequentato."},
- {n:"Rifugio Bonatti",z:"Val Ferret, Courmayeur (AO)",s:"estate",d:"E",disl:"~400 m",t:"1,5 h salita",x:"Balcone panoramico sulle Grandes Jorasses, lungo il Tour du Mont Blanc."},
- {n:"Rifugio Vittorio Sella",z:"Valnontey, Gran Paradiso (AO)",s:"estate",d:"E",disl:"~900 m",t:"2,5 h salita",x:"Mulattiera reale di caccia, con alta probabilità di vedere stambecchi e camosci."},
- {n:"Lago Federa e Croda da Lago",z:"Cortina d'Ampezzo (BL)",s:"estate",d:"E",disl:"~700 m",t:"2 h salita",x:"Rifugio Croda da Lago sul lago, con vista su Antelao e Pelmo."},
- {n:"Seceda e Odle",z:"Val Gardena (BZ)",s:"estate",d:"E",disl:"variabile",t:"variabile",x:"Creste erbose spettacolari; si sale con la funivia da Ortisei e si sceglie l'anello."},
- {n:"Piz Boè",z:"Gruppo del Sella (TN/BL)",s:"estate",d:"EE",disl:"~900 m",t:"3 h salita",x:"Da Passo Pordoi; con la funivia del Sass Pordoi il dislivello si riduce molto. Tratti attrezzati e terreno roccioso."},
- {n:"Giro del Pelmo",z:"Val di Zoldo (BL)",s:"estate",d:"EE",disl:"~1000 m",t:"6–7 h",x:"Lungo anello attorno al 'caregon del Padreterno', con tratto esposto alla Cengia di Ball (variante)."},
- {n:"Grignetta per la via Cermenati",z:"Grigne, Lecco",s:"estate",d:"EE",disl:"~950 m",t:"2,5–3 h salita",x:"Dai Piani Resinelli, sentiero ripido e roccioso nella parte alta."},
- {n:"Ferrata Brigata Tridentina",z:"Gruppo del Sella (BZ)",s:"estate",d:"EEA",disl:"~600 m di ferrata",t:"3–4 h",x:"Ferrata di media difficoltà fino al Rifugio Pisciadù, con il celebre ponte sospeso."},
- {n:"Sentiero delle Bocchette Centrali",z:"Dolomiti di Brenta (TN)",s:"estate",d:"EEA",disl:"variabile",t:"di solito 2 giorni",x:"Cenge e scale tra le guglie del Brenta, tra i rifugi Alimonta/Brentei e Tuckett."},
- {n:"Ferrata delle Trincee",z:"Padon, Marmolada (BL)",s:"estate",d:"EEA",disl:"~400 m",t:"4–5 h",x:"Attacco verticale impegnativo, poi cresta con gallerie della Grande Guerra. Per ferratisti esperti."},
-
- {n:"Alpe di Siusi con le ciaspole",z:"Sciliar (BZ)",s:"inverno",d:"WT1",disl:"variabile",t:"variabile",x:"Altopiano ampio e dolce, ideale per iniziare. Attenzione alle piste da sci."},
- {n:"Prato Piazza",z:"Valle di Braies (BZ)",s:"inverno",d:"WT1–2",disl:"~500 m",t:"2 h salita",x:"Da Ponticello lungo la strada innevata, con vista sul Picco di Vallandro e la Croda Rossa."},
- {n:"Val Fiscalina – Rifugio Fondovalle",z:"Sesto Pusteria (BZ)",s:"inverno",d:"WT1",disl:"~100 m",t:"1 h",x:"Fondovalle pianeggiante tra le Dolomiti di Sesto, adatto anche a famiglie."},
- {n:"Malga Ra Stua",z:"Cortina d'Ampezzo (BL)",s:"inverno",d:"WT1",disl:"~300 m",t:"1,5 h salita",x:"Strada forestale innevata nel Parco delle Dolomiti d'Ampezzo."},
- {n:"Alpe Devero e Crampiolo",z:"Val d'Ossola (VB)",s:"inverno",d:"WT1",disl:"~150 m",t:"1 h",x:"Piana innevata e borgo di Crampiolo; grande parcheggio e molte varianti."},
- {n:"Val Ferret con le ciaspole",z:"Courmayeur (AO)",s:"inverno",d:"WT1",disl:"minimo",t:"variabile",x:"Fondovalle ai piedi del Monte Bianco. Verifica i tratti esposti a valanghe dai versanti."},
- {n:"Rifugio Città di Fiume",z:"Val Fiorentina (BL)",s:"inverno",d:"WT1–2",disl:"~300 m",t:"1–1,5 h",x:"Breve salita con vista sul Pelmo."},
- {n:"Monte Rite",z:"Cadore (BL)",s:"inverno",d:"WT2",disl:"~650 m",t:"2 h salita",x:"Da Forcella Cibiana per la strada militare fino al Messner Mountain Museum; panorama a 360°. Con neve dura servono i ramponcini."},
- {n:"Grigne con neve dura",z:"Grigne, Lecco",s:"inverno",d:"Ramponi",disl:"~950 m",t:"3 h salita",x:"Solo con ramponi, piccozza ed esperienza, dopo aver letto il bollettino e relazioni recenti. Tratti ghiacciati ed esposti."}
+/* ---------------- Suggerimenti: zone di Alpi e Prealpi ---------------- */
+const ZONE=[
+ // Liguria e Piemonte
+ "Alpi Liguri (IM, CN)","Alpi Marittime – Valle Gesso (CN)","Valle Stura di Demonte (CN)","Valle Maira (CN)","Valle Varaita (CN)","Monviso – Valle Po (CN)","Valle Pesio e Mondolè (CN)",
+ "Val Pellice (TO)","Val Chisone e Germanasca (TO)","Val di Susa (TO)","Valli di Lanzo (TO)","Valle Orco – Gran Paradiso piemontese (TO)","Canavese (TO)",
+ "Biellese – Oasi Zegna (BI)","Valsesia – Alagna (VC)","Valle Anzasca – Macugnaga (VB)","Alpe Veglia e Devero (VB)","Val Formazza (VB)","Val Vigezzo (VB)","Valle Antrona (VB)","Val Grande (VB)","Lago Maggiore – Mottarone (VB, NO)",
+ // Valle d'Aosta
+ "Courmayeur – Monte Bianco (AO)","Val Ferret e Val Veny (AO)","La Thuile (AO)","Valgrisenche (AO)","Val di Rhêmes (AO)","Valsavarenche (AO)","Val di Cogne – Gran Paradiso (AO)","Valle del Gran San Bernardo (AO)","Valpelline (AO)","Valtournenche – Cervino (AO)","Val d'Ayas (AO)","Valle di Gressoney (AO)","Val Champorcher – Mont Avic (AO)",
+ // Lombardia
+ "Prealpi Varesine – Campo dei Fiori (VA)","Triangolo Lariano (CO)","Alto Lario (CO)","Grigne (LC)","Valsassina (LC)","Resegone (LC, BG)","Valchiavenna – Spluga (SO)","Val Masino – Val di Mello (SO)","Valmalenco (SO)","Valtellina – Orobie valtellinesi (SO)","Bormio – Stelvio (SO)","Livigno (SO)","Valdidentro e Valdisotto (SO)","Aprica (SO)",
+ "Valle Brembana (BG)","Val Taleggio (BG)","Val Seriana (BG)","Presolana (BG)","Val di Scalve (BG)","Val Cavallina e Sebino (BG)",
+ "Valcamonica (BS)","Adamello – Valcamonica (BS)","Ponte di Legno – Tonale (BS, TN)","Val Trompia (BS)","Val Sabbia (BS)","Alto Garda Bresciano (BS)",
+ // Trentino
+ "Dolomiti di Brenta (TN)","Val Rendena – Adamello Presanella (TN)","Val di Sole – Stelvio trentino (TN)","Val di Non (TN)","Paganella (TN)","Monte Bondone (TN)","Val di Fassa (TN)","Catinaccio – Rosengarten (TN, BZ)","Val di Fiemme (TN)","Lagorai (TN)","Pale di San Martino (TN)","Valsugana e Tesino (TN)","Valle dei Mocheni (TN)","Monte Baldo trentino (TN)","Alto Garda – Arco (TN)","Piccole Dolomiti – Pasubio (TN, VI)",
+ // Alto Adige
+ "Val Gardena (BZ)","Val Badia (BZ)","Alpe di Siusi – Sciliar (BZ)","Val di Funes – Odle (BZ)","Alta Pusteria – Tre Cime (BZ)","Valle di Braies (BZ)","Val Fiscalina – Sesto (BZ)","Valle Aurina (BZ)","Val Venosta (BZ)","Val Senales (BZ)","Val Martello (BZ)","Val d'Ultimo (BZ)","Merano e Gruppo di Tessa (BZ)","Val Sarentino (BZ)","Val Ridanna e Vipiteno (BZ)","Val d'Ega – Latemar (BZ)",
+ // Veneto
+ "Cortina d'Ampezzo (BL)","Cadore (BL)","Comelico (BL)","Val di Zoldo (BL)","Agordino – Civetta (BL)","Marmolada (BL, TN)","Arabba – Livinallongo (BL)","Dolomiti Bellunesi (BL)","Alpago – Cansiglio (BL, TV)","Monte Grappa (TV, VI, BL)","Altopiano di Asiago (VI)","Lessinia (VR)","Monte Baldo veronese (VR)",
+ // Friuli Venezia Giulia
+ "Sappada (UD)","Alpi Carniche – Carnia (UD)","Alpi Giulie – Tarvisio (UD)","Dolomiti Friulane (PN)","Prealpi Giulie (UD)","Piancavallo (PN)",
+ // Estero
+ "Engadina (CH)","Val Bregaglia (CH)","Ticino (CH)","Vallese – Zermatt (CH)","Vallese – Saas Fee (CH)","Oberland Bernese (CH)","Grigioni (CH)","Chamonix – Monte Bianco (FR)","Vanoise (FR)","Écrins (FR)","Queyras (FR)","Mercantour (FR)","Tirolo – Ötztal (AT)","Tirolo – Zillertal (AT)","Tirolo – Stubai (AT)","Alti Tauri (AT)","Carinzia (AT)","Alpi Bavaresi – Garmisch (DE)","Berchtesgaden (DE)","Alpi Giulie – Triglav (SI)"
 ];
-const FILTRI=[["tutti","Tutti"],["estate","☀️ Estate"],["inverno","❄️ Inverno"],["T","T"],["E","E"],["EE","EE"],["EEA","EEA"],["WT1","Ciaspole facili"],["WT2","Ciaspole medie"],["Ramponi","Ramponi"]];
-let filtro="tutti";
-function match(i){
-  if(filtro==="tutti")return true;
-  if(filtro==="estate"||filtro==="inverno")return i.s===filtro;
-  if(filtro==="WT1")return i.d.startsWith("WT1");
-  if(filtro==="WT2")return i.d==="WT2"||i.d==="WT1–2";
-  return i.d===filtro;
+document.getElementById('zone').innerHTML=ZONE.map(z=>`<option value="${z}">`).join('');
+
+/* ---------------- Suggerimenti: comune di partenza ---------------- */
+// Geocodifica OpenStreetMap tramite Photon (komoot): gratuita, nessuna chiave.
+const AC={input:document.getElementById('partenza'),lista:document.getElementById('partenza-lista'),voci:[],att:-1,timer:null,ctrl:null,scelta:null};
+function acChiudi(){AC.lista.hidden=true;AC.input.setAttribute('aria-expanded','false');AC.att=-1;}
+function acMostra(html){AC.lista.innerHTML=html;AC.lista.hidden=false;AC.input.setAttribute('aria-expanded','true');}
+function acEsc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function acDisegna(){
+  if(!AC.voci.length){acMostra('<li class="vuoto">Nessun risultato: puoi lasciare il testo così com\'è.</li>');return;}
+  acMostra(AC.voci.map((v,i)=>`<li role="option" id="ac-${i}" data-i="${i}" aria-selected="${i===AC.att}">${acEsc(v.nome)}<small>${acEsc(v.dove)}</small></li>`).join(''));
+  AC.lista.querySelectorAll('li[data-i]').forEach(li=>li.onmousedown=e=>{e.preventDefault();acScegli(+li.dataset.i);});
 }
-function disegnaCatalogo(){
-  document.getElementById('filtri').innerHTML=FILTRI.map(([k,l])=>`<button class="chip ${k===filtro?'on':''}" data-f="${k}">${l}</button>`).join('');
-  document.querySelectorAll('#filtri .chip').forEach(c=>c.onclick=()=>{filtro=c.dataset.f;disegnaCatalogo();});
-  const L=ITINERARI.map((it,idx)=>({it,idx})).filter(o=>match(o.it));
-  document.getElementById('lista').innerHTML=L.map(({it,idx})=>`
-   <article class="card it">
-     <span class="tag t-${it.s}">${it.s==="estate"?"☀️ Estate":"❄️ Inverno"}</span><span class="tag t-diff">${it.d}</span>
-     <h3>${it.n}</h3><div class="zona">📍 ${it.z}</div>
-     <div class="meta"><span>⛰️ ${it.disl}</span><span>⏱️ ${it.t}</span></div>
-     <p style="margin:0 0 14px;font-size:.93rem">${it.x}</p>
-     <button class="btn" data-i="${idx}">Pianifica</button>
-   </article>`).join('') || '<p class="hint">Nessun itinerario per questo filtro.</p>';
-  document.querySelectorAll('#lista .btn').forEach(b=>b.onclick=()=>{
-    const it=ITINERARI[+b.dataset.i];
-    document.getElementById('note').value=`Vorrei fare: ${it.n} (${it.z}). Verifica se è fattibile nella data scelta e proponi alternative simili.`;
-    document.getElementById('stagione').value=it.s;
-    apriTab('agente');window.scrollTo({top:document.querySelector('nav.tabs').offsetTop,behavior:'smooth'});
-  });
+function acScegli(i){
+  const v=AC.voci[i];if(!v)return;
+  AC.input.value=v.etichetta;AC.scelta=v;acChiudi();
 }
-disegnaCatalogo();
+async function acCerca(q){
+  if(AC.ctrl)AC.ctrl.abort();AC.ctrl=new AbortController();
+  // riquadro che include Alpi, Prealpi e pianura padana
+  const base=`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=10&bbox=4.5,43.3,17.5,48.9`;
+  try{
+    let r=await fetch(base+'&layer=city&layer=locality&layer=district',{signal:AC.ctrl.signal});
+    if(!r.ok)r=await fetch(base,{signal:AC.ctrl.signal});   // se il filtro non è supportato, ricerca semplice
+    const j=await r.json();
+    const visti=new Set();
+    AC.voci=(j.features||[]).filter(f=>{const k=f.properties?.osm_key;return !k||k==='place'||k==='boundary';}).slice(0,8).map(f=>{
+      const p=f.properties||{};const [lon,lat]=f.geometry?.coordinates||[];
+      const dove=[p.county,p.state,p.country].filter(Boolean).filter((x,i,a)=>a.indexOf(x)===i).join(', ');
+      const prov=p.county?` (${p.county})`:'';
+      return {nome:p.name,dove,etichetta:`${p.name}${prov}`,lat,lon};
+    }).filter(v=>v.nome&&!visti.has(v.etichetta)&&visti.add(v.etichetta));
+    AC.att=-1;acDisegna();
+  }catch(e){if(e.name!=='AbortError')acChiudi();}
+}
+AC.input.addEventListener('input',()=>{
+  AC.scelta=null;clearTimeout(AC.timer);
+  const q=AC.input.value.trim();
+  if(q.length<2){acChiudi();return;}
+  AC.timer=setTimeout(()=>acCerca(q),250);
+});
+AC.input.addEventListener('keydown',e=>{
+  if(AC.lista.hidden||!AC.voci.length)return;
+  if(e.key==='ArrowDown'){e.preventDefault();AC.att=(AC.att+1)%AC.voci.length;acDisegna();}
+  else if(e.key==='ArrowUp'){e.preventDefault();AC.att=(AC.att-1+AC.voci.length)%AC.voci.length;acDisegna();}
+  else if(e.key==='Enter'&&AC.att>=0){e.preventDefault();acScegli(AC.att);}
+  else if(e.key==='Escape'){acChiudi();}
+});
+AC.input.addEventListener('blur',()=>setTimeout(acChiudi,120));
 
 /* ---------------- Istruzioni dell'agente ---------------- */
 const ISTRUZIONI_DI_RISERVA=`Sei un accompagnatore esperto delle Alpi. Proponi 3 escursioni adatte alla persona, alla stagione e alle condizioni del momento (estate: scala CAI T/E/EE/EEA e SAC; inverno: ciaspole o ramponi, scala EAI e WT1–WT6, mai scialpinismo). Cerca sempre online meteo, bollettino valanghe (AINEVA, avalanche.report, SLF, Météo-France), apertura dei rifugi e relazioni recenti, e cita le fonti. Con pericolo valanghe 3 proponi solo percorsi WT1–WT2 lontani da pendii ripidi; con 4–5 consiglia di rinunciare. Non proporre mai percorsi sopra il livello dichiarato. Per ogni itinerario indica partenza, difficoltà, dislivello, durata, quota massima, condizioni attuali, attrezzatura, orario di partenza e orario limite, varianti e fonti. Chiudi con una tabella di confronto e una checklist dello zaino. Rispondi in italiano, in Markdown.`;
@@ -347,7 +350,7 @@ function richiesta(){
 - Data: ${new Date($('data').value).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
 - Durata: ${$('giorni').value}
 - Tipo: ${tipo}
-- Partenza: ${$('partenza').value||'non indicata'} · viaggio massimo in auto: ${$('viaggio').value}
+- Partenza: ${$('partenza').value||'non indicata'}${AC.scelta&&AC.scelta.lat?` (coordinate ${AC.scelta.lat.toFixed(4)}, ${AC.scelta.lon.toFixed(4)})`:''} · viaggio massimo in auto: ${$('viaggio').value}
 - Zona preferita: ${$('zona').value||'nessuna, scegli tu'}
 - Livello: ${$('livello').value} · dislivello massimo: ${$('dislivello').value} m
 - Attrezzatura: ${att.length?att.join(', '):'nessuna attrezzatura specifica'}
@@ -380,31 +383,55 @@ $('form').onsubmit=async ev=>{
   const timer=setInterval(()=>{f=Math.min(f+1,fasi.length-1);const e=$('fase');if(e)e.textContent=fasi[f];},12000);
 
   const messages=[{role:'user',content:richiesta()}];
-  const base={model:$('modello').value,max_tokens:8000,system:ISTRUZIONI,messages};
-  let tools=[{type:'web_search_20260318',name:'web_search',max_uses:8}];
+  const sistema=ISTRUZIONI+"\n\nIMPORTANTE: non scrivere nulla prima di aver terminato tutte le ricerche. Quando hai finito, scrivi il piano completo (3 itinerari, tabella di confronto, checklist) in un'unica risposta.";
+  const VERSIONI=[
+    {type:'web_search_20260318',name:'web_search',max_uses:10},
+    {type:'web_search_20260318',name:'web_search',max_uses:10,allowed_callers:['direct']},
+    {type:'web_search_20250305',name:'web_search',max_uses:10}
+  ];
+  let v=0,res,chiamate=0,solleciti=0,ricerche=0,inizioPiano=0;
+  const blocchi=[];   // tutti i blocchi di contenuto ricevuti, in ordine
+  const aggiorna=()=>{const e=$('fase');if(e&&ricerche)e.textContent=`Ricerche fatte: ${ricerche}. Continuo…`;};
   try{
-    let res,giri=0;
-    while(true){
-      try{res=await chiama(key,{...base,tools});}
+    while(chiamate<14){
+      chiamate++;
+      try{res=await chiama(key,{model:$('modello').value,max_tokens:12000,system:sistema,messages,tools:[VERSIONI[v]]});}
       catch(e){
-        if(e.status===400&&tools[0].type!=='web_search_20250305'){tools=[{type:'web_search_20250305',name:'web_search',max_uses:8}];continue;}
+        if(e.status===400&&/web search is not enabled|not enabled/i.test(e.message))throw new Error("La ricerca web è disattivata per il tuo account: attivala su platform.claude.com/settings/capabilities.");
+        if(e.status===400&&v<VERSIONI.length-1&&messages.length===1){v++;continue;}
         throw e;
       }
-      if(res.stop_reason==='pause_turn'&&giri++<4){messages.push({role:'assistant',content:res.content});continue;}
+      if(blocchi.length)blocchi.push({type:'sep'});
+      blocchi.push(...res.content);
+      ricerche+=res.content.filter(b=>b.type==='server_tool_use'&&b.name==='web_search').length;aggiorna();
+      const testo=blocchi.filter(b=>b.type==='text').map(b=>b.text).join('');
+      const ultimo=messages[messages.length-1];
+      const aggiungiAssistente=()=>{if(ultimo.role==='assistant')ultimo.content=[...ultimo.content,...res.content];else messages.push({role:'assistant',content:res.content});};
+      if(res.stop_reason==='pause_turn'){aggiungiAssistente();continue;}
+      if(res.stop_reason==='max_tokens'){
+        aggiungiAssistente();messages.push({role:'user',content:'Continua esattamente da dove ti sei interrotto, senza ripetere.'});continue;}
+      if(res.stop_reason==='end_turn'&&testo.length<1200&&solleciti<2){
+        solleciti++;inizioPiano=blocchi.length;
+        aggiungiAssistente();messages.push({role:'user',content:'Ora scrivi il piano completo nel formato richiesto: 3 itinerari con tutti i dettagli e le fonti, la tabella di confronto e la checklist dello zaino. Se alcune informazioni non le hai trovate, dillo e procedi comunque.'});
+        continue;
+      }
       break;
     }
-    ultimoPiano=res.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+    // unisce il testo di tutte le risposte ricevute
+    const testoDa=arr=>arr.map(b=>b.type==='sep'?'\n\n':b.type==='text'?b.text:'').join('').trim();
+    ultimoPiano=testoDa(blocchi.slice(inizioPiano))||testoDa(blocchi);
     const fonti=[];
-    res.content.forEach(b=>(b.citations||[]).forEach(c=>{if(c.url&&!fonti.some(x=>x.url===c.url))fonti.push(c);}));
+    blocchi.forEach(b=>(b.citations||[]).forEach(c=>{if(c.url&&!fonti.some(x=>x.url===c.url))fonti.push(c);}));
     let html=`<div class="md">${md(ultimoPiano||'Nessuna risposta ricevuta.')}</div>`;
     if(fonti.length)html+=`<h3 style="margin-top:1.5em">Fonti consultate</h3><ul>${fonti.map(c=>`<li><a href="${encodeURI(c.url)}" target="_blank" rel="noopener">${(c.title||c.url).replace(/</g,'&lt;')}</a></li>`).join('')}</ul>`;
     html+=`<p class="hint" style="margin-top:2em">⚠️ Piano di supporto: verifica sempre le condizioni sul posto. Emergenze: 112.</p>`;
+    html+=`<details class="hint"><summary>Dettagli tecnici</summary>Modello: ${res.model||$('modello').value} · ricerche web: ${ricerche} · chiamate: ${chiamate} · motivo di fine: ${res.stop_reason} · strumento: ${VERSIONI[v].type}</details>`;
     out.innerHTML=html;
     out.querySelectorAll('.md a').forEach(a=>{a.target='_blank';a.rel='noopener';});
     $('copia').hidden=false;
   }catch(e){
     let msg=e.message;
-    if(e.status===401)msg="Chiave API non valida. Controllala su console.anthropic.com.";
+    if(e.status===401)msg="Chiave API non valida. Controllala su platform.claude.com.";
     if(e.status===429)msg="Troppe richieste o credito esaurito. Riprova tra poco o controlla il tuo account Anthropic.";
     if(e.status===404)msg="Modello non disponibile per la tua chiave: prova a sceglierne un altro.";
     out.innerHTML=`<div class="err"><strong>Qualcosa è andato storto.</strong><br>${msg.replace(/</g,'&lt;')}</div>`;
